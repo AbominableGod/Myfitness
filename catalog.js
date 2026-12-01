@@ -38,18 +38,36 @@ Object.assign(D.tags,corrected);
 for(const [name,tags] of Object.entries(D.tags))if(Array.isArray(tags))D.tags[name]=[...new Set(tags)];
 setObj(LIB,lib);rebuild();D.lib=copy(LIB);
 
-// Add the complete reference food list and refresh matching catalogue entries only.
-const byName=new Map();
-for(const rows of Object.values(FD))for(const row of rows)byName.set(norm(row[0]),row);
-for(const [category,rows] of Object.entries(foodReference)){
-  FD[category]=Array.isArray(FD[category])?FD[category]:[];
+// Rebuild the visible catalogue into the reference categories, retaining unique legacy foods.
+const previousFoodGroups=copy(FD),nextFD=copy(foodReference);
+const canonicalAliases=new Set([
+  'sabzi','rajma or chole','aloo sabzi','baingan bharta','tamatar sabzi',
+  'bhindi masala','lauki sabzi','tinda sabzi','aloo gobi',
+  'palak paneer palak sabzi','mix veg'
+].map(norm));
+const aliasTargets=new Set([
+  'aloo sabzi jeera dry potato','baingan bharta roasted brinjal mash',
+  'tamatar sev sabzi tomato curry','bhindi masala fry okra ladyfinger',
+  'lauki dudhi sabzi bottle gourd','tinda sabzi apple gourd',
+  'aloo gobi potato cauliflower','palak paneer','mix veg sabzi dry'
+].map(norm));
+const foodGroupMap={
+  'Staples':'Breads, Rice & Grains','Protein':'Protein Foods',
+  'Meals':'Sabzis · Dry & Semi-Dry','Dairy and drinks':'Protein Foods',
+  'Fruit and dry fruit':'Fruits & Snacks','Snacks':'Fruits & Snacks'
+};
+const present=new Set(Object.values(nextFD).flat().map(row=>norm(row[0])));
+for(const [oldGroup,rows] of Object.entries(previousFoodGroups)){
+  const target=foodGroupMap[oldGroup]||'Other foods';
+  nextFD[target]=Array.isArray(nextFD[target])?nextFD[target]:[];
   for(const row of rows){
-    const key=norm(row[0]),fresh=[row[0],row[1],...row.slice(2).map(v=>Math.round(v*10)/10)];
-    const old=byName.get(key);
-    if(old)old.splice(0,old.length,...fresh);
-    else{FD[category].push(fresh);byName.set(key,fresh);}
+    const key=norm(row[0]);
+    if(!key||present.has(key)||canonicalAliases.has(key)||aliasTargets.has(key))continue;
+    nextFD[target].push(row.slice());
+    present.add(key);
   }
 }
+setObj(FD,nextFD);
 Object.assign(MC,{Lats:'#38bdf8',Glutes:'#f87171',Forearms:'#c084fc',Adductors:'#fb923c','Hip flexors':'#f472b6'});
 save();
 
