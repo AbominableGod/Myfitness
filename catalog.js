@@ -38,37 +38,8 @@ Object.assign(D.tags,corrected);
 for(const [name,tags] of Object.entries(D.tags))if(Array.isArray(tags))D.tags[name]=[...new Set(tags)];
 setObj(LIB,lib);rebuild();D.lib=copy(LIB);
 
-// Rebuild the visible catalogue into the reference categories, retaining unique legacy foods.
-const previousFoodGroups=copy(FD),nextFD=copy(foodReference);
-const canonicalAliases=new Set([
-  'sabzi','rajma or chole','aloo sabzi','baingan bharta','tamatar sabzi',
-  'bhindi masala','lauki sabzi','tinda sabzi','aloo gobi',
-  'palak paneer palak sabzi','mix veg'
-].map(norm));
-const aliasTargets=new Set([
-  'aloo sabzi jeera dry potato','baingan bharta roasted brinjal mash',
-  'tamatar sev sabzi tomato curry','bhindi masala fry okra ladyfinger',
-  'lauki dudhi sabzi bottle gourd','tinda sabzi apple gourd',
-  'aloo gobi potato cauliflower','palak paneer','mix veg sabzi dry'
-].map(norm));
-const foodGroupMap={
-  'Staples':'Breads, Rice & Grains','Protein':'Protein Foods',
-  'Meals':'Sabzis · Dry & Semi-Dry','Dairy and drinks':'Protein Foods',
-  'Fruit and dry fruit':'Fruits & Snacks','Snacks':'Fruits & Snacks'
-};
-const present=new Set(Object.values(nextFD).flat().map(row=>norm(row[0])));
-for(const [oldGroup,rows] of Object.entries(previousFoodGroups)){
-  const target=foodGroupMap[oldGroup]||'Other foods';
-  nextFD[target]=Array.isArray(nextFD[target])?nextFD[target]:[];
-  for(const row of rows){
-    const key=norm(row[0]);
-    if(!key||present.has(key)||canonicalAliases.has(key)||aliasTargets.has(key))continue;
-    nextFD[target].push(row.slice());
-    present.add(key);
-  }
-}
-setObj(FD,nextFD);
-Object.assign(MC,{Lats:'#38bdf8',Glutes:'#f87171',Forearms:'#c084fc',Adductors:'#fb923c','Hip flexors':'#f472b6'});
+// Use the full reference catalogue as the default list. User-created foods remain in D.cf and are not touched.
+setObj(FD,foodReference);
 save();
 
 // Searchable food selector on the Today page.
